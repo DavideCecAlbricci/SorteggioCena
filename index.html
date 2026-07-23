@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorteggio posti · Cena aziendale Albricci</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --grigio:#E4E1DA; --grigio-scuro:#CFCBC1; --ink:#1C1B19; --grafite:#4A4945;
+  --tratto:#A9A69D; --rosso:#C8102E; --verde:#3F6B4A;
+  --legno:#C69C6D; --legno-scuro:#9A6F42; --bianco:#F7F5F1;
+  --display:"Oswald","Arial Narrow",sans-serif;
+  --body:"Barlow","Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--grigio);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:920px;margin:0 auto;padding:0 18px 80px}
+
+.hmi{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--grigio);font-family:var(--mono);
+  font-size:11px;letter-spacing:.07em;text-transform:uppercase;display:flex;flex-wrap:wrap;
+  gap:3px 20px;padding:9px 18px;border-bottom:3px solid var(--rosso)}
+.hmi b{color:#fff;font-weight:500}
+.led{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tratto);margin-right:6px;vertical-align:1px}
+.led.on{background:var(--rosso);box-shadow:0 0 0 3px rgba(200,16,46,.22)}
+.led.ok{background:#7FB08A}
+
+header{padding:34px 0 24px;border-bottom:1px solid var(--tratto)}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--grafite);margin:0 0 10px}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(32px,7vw,54px);line-height:.98;text-transform:uppercase;margin:0}
+h1 em{font-style:normal;color:var(--rosso)}
+.sub{max-width:50ch;margin:14px 0 0;color:var(--grafite)}
+
+section{padding:28px 0;border-bottom:1px solid var(--tratto)}
+section:last-of-type{border-bottom:0}
+.stepnum{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--rosso);text-transform:uppercase;display:block;margin-bottom:6px}
+h2{font-family:var(--display);font-weight:600;text-transform:uppercase;font-size:20px;margin:0 0 6px}
+.hint{color:var(--grafite);font-size:13.5px;margin:0 0 16px;max-width:60ch}
+
+label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--grafite);margin-bottom:5px}
+input[type=text],input[type=email]{width:100%;font-family:var(--body);font-size:16px;background:var(--bianco);
+  color:var(--ink);border:1px solid var(--tratto);border-radius:0;padding:12px 13px}
+input:focus,button:focus-visible{outline:2px solid var(--rosso);outline-offset:1px}
+.campi{display:flex;gap:12px;flex-wrap:wrap}
+.campi>div{flex:1 1 220px}
+
+button{font-family:var(--display);text-transform:uppercase;letter-spacing:.05em;font-size:14px;font-weight:600;
+  background:var(--ink);color:var(--bianco);border:1px solid var(--ink);border-radius:0;padding:12px 20px;cursor:pointer;transition:background .15s,color .15s}
+button:hover:not(:disabled){background:var(--rosso);border-color:var(--rosso)}
+button:disabled{background:transparent;color:var(--tratto);border-color:var(--tratto);cursor:not-allowed}
+button.ghost{background:transparent;color:var(--ink)}
+button.ghost:hover:not(:disabled){background:var(--ink);color:var(--bianco)}
+button.grande{width:100%;padding:20px;font-size:19px;background:var(--rosso);border-color:var(--rosso)}
+button.grande:hover:not(:disabled){background:var(--ink);border-color:var(--ink)}
+button.mini{font-family:var(--mono);font-size:10.5px;padding:6px 10px;letter-spacing:.06em}
+.azioni{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+
+.elenco{margin-top:20px;background:var(--bianco);border:1px solid var(--tratto)}
+.voce{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--grigio-scuro)}
+.voce:last-child{border-bottom:0}
+.voce .idx{font-family:var(--mono);font-size:11px;color:var(--tratto);width:24px;flex:0 0 24px}
+.voce .dati{flex:1 1 auto;min-width:0}
+.voce .nm{font-weight:500;word-break:break-word}
+.voce .em{font-family:var(--mono);font-size:11.5px;color:var(--grafite);word-break:break-all}
+.voce .em.manca{color:var(--rosso)}
+.vuoto-msg{padding:22px 14px;text-align:center;font-family:var(--mono);font-size:12px;color:var(--grafite)}
+
+.foglio{margin-top:18px;background:var(--legno);
+  background-image:repeating-linear-gradient(90deg,rgba(154,111,66,.16) 0 1px,transparent 1px 7px);
+  border:2px solid var(--legno-scuro);padding:14px;position:relative}
+.foglio::before{content:"PIANTA POSTI";position:absolute;top:-2px;left:-2px;background:var(--legno-scuro);
+  color:var(--bianco);font-family:var(--mono);font-size:10px;letter-spacing:.12em;padding:3px 8px}
+.griglia{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:20px}
+.pezzo{background:var(--bianco);border:1px solid var(--legno-scuro);padding:7px;min-height:70px;
+  display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.pezzo .n{font-family:var(--mono);font-size:11px;color:var(--grafite)}
+.pezzo .nome{font-family:var(--display);font-size:12.5px;line-height:1.12;text-transform:uppercase;word-break:break-word;opacity:0}
+.pezzo.vuoto{background:rgba(247,245,241,.35);border-style:dashed}
+.pezzo.posato .nome{opacity:1;transition:opacity .3s ease}
+.pezzo.attivo{box-shadow:0 0 0 3px var(--rosso)}
+@media (prefers-reduced-motion:reduce){.pezzo .nome{transition:none!important}.pezzo.attivo{box-shadow:none}}
+
+table{width:100%;border-collapse:collapse;background:var(--bianco)}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--grigio-scuro);vertical-align:middle}
+th{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--grafite);border-bottom:1px solid var(--ink)}
+td.num{font-family:var(--mono);font-weight:500;width:46px;color:var(--rosso)}
+td.az{width:74px;text-align:right}
+.riga-ok{background:rgba(63,107,74,.09)}
+.chk{width:20px;height:20px;accent-color:var(--verde)}
+
+.nascosto{display:none!important}
+.nota{font-family:var(--mono);font-size:11.5px;color:var(--grafite);margin-top:18px;padding-top:14px;border-top:1px dashed var(--tratto)}
+.avviso{background:var(--bianco);border-left:3px solid var(--rosso);padding:11px 14px;font-size:13px;margin:16px 0}
+.diag{font-family:var(--mono);font-size:11.5px;line-height:1.55;margin:16px 0 0;padding:10px 13px;
+  background:var(--bianco);border-left:3px solid var(--tratto);color:var(--grafite)}
+.diag.ok{border-left-color:var(--verde)}
+.diag.ko{border-left-color:var(--rosso);color:var(--rosso)}
+.diag b{display:block;font-family:var(--display);font-size:14px;letter-spacing:.03em;
+  text-transform:uppercase;color:var(--ink);margin-bottom:3px}
+.diag.ko b{color:var(--rosso)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bianco);
+  font-family:var(--mono);font-size:12px;padding:11px 18px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
+.toast.on{opacity:1}
+
+@media(max-width:700px){
+  .griglia{grid-template-columns:repeat(4,1fr)}
+  .hmi{font-size:10px;gap:2px 12px}
+  td.az{width:64px}
+}
+@media print{.hmi,.nostampa,button,.foglio{display:none!important}body{background:#fff}section{border:0;padding:10px 0}}
+</style>
+</head>
+<body>
+
+<div class="hmi">
+  <span><span class="led" id="led"></span><b id="stato">Registrazione aperta</b></span>
+  <span>Presenti: <b id="hmiN">0</b></span>
+  <span>Estrazione: <b id="hmiData">—</b></span>
+  <span>Al posto: <b id="hmiVer">0</b></span>
+</div>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Albricci · Cena aziendale</p>
+  <h1>Sorteggio<br><em>dei posti</em></h1>
+  <p class="sub">Registri le persone mano a mano che arrivano. Quando ci sono tutti, un solo lancio assegna tutti i posti nello stesso istante.</p>
+</header>
+
+<section id="sezReg">
+  <span class="stepnum">Passo 1 · durante l'arrivo</span>
+  <h2>Chi è arrivato</h2>
+  <p class="hint">Aggiungi una persona alla volta. Ogni inserimento viene salvato subito: puoi bloccare lo schermo, chiudere il browser o riaprire la pagina senza perdere niente. L'email si può lasciare vuota e aggiungere dopo.</p>
+
+  <div class="campi">
+    <div>
+      <label for="nome">Nome e cognome</label>
+      <input type="text" id="nome" autocomplete="off" enterkeyhint="next" placeholder="Giorgia Albricci">
+    </div>
+    <div>
+      <label for="email">Email (facoltativa)</label>
+      <input type="email" id="email" autocomplete="off" inputmode="email" enterkeyhint="done" placeholder="nome@esempio.it">
+    </div>
+  </div>
+  <div class="azioni">
+    <button id="btnAdd">Aggiungi alla lista</button>
+    <button id="btnBackup" class="ghost">Salva backup</button>
+    <button id="btnRestore" class="ghost">Carica backup</button>
+    <input type="file" id="fileBackup" accept="application/json" class="nascosto">
+  </div>
+
+  <p class="diag" id="diag">Verifica del salvataggio in corso…</p>
+
+  <div class="elenco" id="elenco"><p class="vuoto-msg">Nessuno registrato.</p></div>
+</section>
+
+<section id="sezEstr">
+  <span class="stepnum">Passo 2 · a tavola</span>
+  <h2>Estrazione</h2>
+  <p class="hint">Un solo lancio, tutti i posti insieme. Dopo l'estrazione la lista si blocca: non si aggiungono né si tolgono persone.</p>
+  <div class="avviso" id="avvisoEstr">Controlla che ci siano <b>tutti</b> prima di lanciare. Chi arriva dopo l'estrazione resta fuori dalla distinta.</div>
+  <button id="btnEstrai" class="grande" disabled>Servono almeno 2 persone</button>
+  <div class="foglio nascosto" id="foglio" aria-live="polite"><div class="griglia" id="griglia"></div></div>
+</section>
+
+<section id="sezDistinta" class="nascosto">
+  <span class="stepnum">Passo 3 · verifica e invio</span>
+  <h2>Distinta posti</h2>
+  <p class="hint nostampa">Spunta la casella quando vedi la persona seduta al posto giusto. Il segno di spunta resta salvato.</p>
+  <table>
+    <thead><tr><th>N.</th><th>Partecipante</th><th class="nostampa">Ok</th><th class="nostampa az">Email</th></tr></thead>
+    <tbody id="corpoTabella"></tbody>
+  </table>
+  <div class="azioni nostampa">
+    <button id="btnGiorgia">Manda l'elenco a Giorgia</button>
+    <button id="btnCsv" class="ghost">Scarica CSV</button>
+    <button id="btnBackup2" class="ghost">Salva backup</button>
+    <button id="btnStampa" class="ghost">Stampa</button>
+  </div>
+  <p class="nota" id="verbale"></p>
+  <div class="azioni nostampa">
+    <button id="btnAzzera" class="mini ghost">Azzera tutto</button>
+  </div>
+</section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const CHIAVE = 'sorteggio-cena-albricci';
+
+let dati = { persone:[], estrazione:null };
+
+/* ---- persistenza: window.storage -> localStorage -> memoria ---- */
+const Deposito = {
+  async set(v){
+    const s = JSON.stringify(v);
+    try{ if(window.storage&&window.storage.set){ await window.storage.set(CHIAVE,s); return; } }catch(e){}
+    try{ localStorage.setItem(CHIAVE,s); }catch(e){}
+  },
+  async get(){
+    try{ if(window.storage&&window.storage.get){ const r=await window.storage.get(CHIAVE); if(r&&r.value) return JSON.parse(r.value); } }catch(e){}
+    try{ const s=localStorage.getItem(CHIAVE); if(s) return JSON.parse(s); }catch(e){}
+    return null;
+  },
+  async del(){
+    try{ if(window.storage&&window.storage.delete){ await window.storage.delete(CHIAVE); } }catch(e){}
+    try{ localStorage.removeItem(CHIAVE); }catch(e){}
+  }
+};
+const salva = () => Deposito.set(dati);
+
+/* ---- prova reale di scrittura/rilettura ---- */
+async function collaudoDeposito(){
+  const k = CHIAVE+'-collaudo', v = 'x'+Date.now();
+  try{
+    if(window.storage&&window.storage.set){
+      await window.storage.set(k,v);
+      const r = await window.storage.get(k);
+      if(r&&r.value===v){ try{await window.storage.delete(k);}catch(e){} return 'app'; }
+    }
+  }catch(e){}
+  try{
+    localStorage.setItem(k,v);
+    if(localStorage.getItem(k)===v){ localStorage.removeItem(k); return 'browser'; }
+  }catch(e){}
+  return 'memoria';
+}
+
+function mostraDiagnostica(modo){
+  const d=$('diag');
+  if(modo==='memoria'){
+    d.className='diag ko';
+    d.innerHTML='<b>Attenzione: qui non si salva</b>Questo dispositivo, aperto così, non conserva i dati: chiudendo o ricaricando la pagina perdi la lista. '+
+      'Apri il file da un indirizzo web (http/https) invece che dalla memoria del telefono, oppure salva un backup dopo ogni inserimento.';
+  }else{
+    d.className='diag ok';
+    d.innerHTML='<b>Salvataggio attivo</b>'+
+      (modo==='app'?'I dati restano memorizzati nell\'app.':'I dati restano memorizzati in questo browser, su questo indirizzo.')+
+      ' Puoi chiudere e riaprire senza perdere nulla. Il backup resta comunque consigliato.';
+  }
+}
+
+const esc = s => (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const due = n => String(n).padStart(2,'0');
+const pausa = ms => new Promise(r=>setTimeout(r,ms));
+function avviso(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1900);}
+
+/* ---- registrazione ---- */
+function aggiungi(){
+  const nome = $('nome').value.trim();
+  const email = $('email').value.trim();
+  if(!nome){ $('nome').focus(); avviso('Serve almeno il nome'); return; }
+  if(dati.persone.some(p=>p.nome.toLowerCase()===nome.toLowerCase())){
+    if(!confirm('"'+nome+'" è già in lista. Aggiungerlo lo stesso?')) return;
+  }
+  dati.persone.push({id:Date.now()+''+Math.random().toString(36).slice(2,6),nome,email,posto:null,ok:false});
+  $('nome').value=''; $('email').value=''; $('nome').focus();
+  salva(); render();
+  avviso('Aggiunto — '+dati.persone.length+' presenti');
+}
+function rimuovi(id){
+  const p = dati.persone.find(x=>x.id===id); if(!p) return;
+  if(!confirm('Togliere "'+p.nome+'" dalla lista?')) return;
+  dati.persone = dati.persone.filter(x=>x.id!==id);
+  salva(); render();
+}
+function modificaEmail(id){
+  const p = dati.persone.find(x=>x.id===id); if(!p) return;
+  const v = prompt('Email di '+p.nome+':', p.email||'');
+  if(v===null) return;
+  p.email = v.trim(); salva(); render();
+}
+
+/* ---- estrazione ---- */
+function mescola(arr){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    let j;
+    if(window.crypto&&crypto.getRandomValues){const r=new Uint32Array(1);crypto.getRandomValues(r);j=r[0]%(i+1);}
+    else{j=Math.floor(Math.random()*(i+1));}
+    const t=a[i]; a[i]=a[j]; a[j]=t;
+  }
+  return a;
+}
+async function estrai(){
+  const n = dati.persone.length;
+  if(n<2 || dati.estrazione) return;
+  if(!confirm('Sorteggio per '+n+' persone.\nDopo il lancio la lista si blocca.\n\nProcedere?')) return;
+
+  const ordine = mescola(dati.persone.map(p=>p.id));
+  ordine.forEach((id,i)=>{ dati.persone.find(p=>p.id===id).posto = i+1; });
+  dati.estrazione = new Date().toISOString();
+  salva();
+
+  $('btnEstrai').disabled = true;
+  $('stato').textContent='Collocamento in corso'; $('led').classList.add('on');
+  $('foglio').classList.remove('nascosto');
+  disegnaGriglia(n);
+
+  const lento = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const perPosto = dati.persone.slice().sort((a,b)=>a.posto-b.posto);
+  for(let k=0;k<perPosto.length;k++){
+    const p=perPosto[k], el=$('p'+p.posto);
+    if(lento){ el.classList.add('attivo'); await pausa(85); el.classList.remove('attivo'); }
+    el.classList.remove('vuoto'); el.classList.add('posato');
+    el.querySelector('.nome').textContent = p.nome;
+    if(lento) await pausa(35);
+  }
+  render();
+  avviso('Estrazione conclusa');
+}
+function disegnaGriglia(n){
+  const g=$('griglia'); g.innerHTML='';
+  for(let i=1;i<=n;i++){
+    const d=document.createElement('div');
+    d.className='pezzo vuoto'; d.id='p'+i;
+    d.innerHTML='<span class="n">'+due(i)+'</span><span class="nome"></span>';
+    g.appendChild(d);
+  }
+}
+
+/* ---- invii ---- */
+function mailSingola(id){
+  const p = dati.persone.find(x=>x.id===id); if(!p) return;
+  if(!p.email){ modificaEmail(id); return; }
+  const ogg='Cena aziendale — il tuo posto a tavola';
+  const corpo='Ciao '+p.nome+',\n\nil sorteggio ti ha assegnato il posto numero '+p.posto+'.\n\nBuona serata!';
+  location.href='mailto:'+encodeURIComponent(p.email)+'?subject='+encodeURIComponent(ogg)+'&body='+encodeURIComponent(corpo);
+}
+function mailGiorgia(){
+  const righe = dati.persone.slice().sort((a,b)=>a.posto-b.posto).map(p=>due(p.posto)+'  '+p.nome).join('\n');
+  const d=new Date(dati.estrazione);
+  const corpo='Distinta posti — estrazione del '+d.toLocaleString('it-IT')+'\n'+dati.persone.length+' partecipanti\n\n'+righe;
+  location.href='mailto:?subject='+encodeURIComponent('Distinta posti cena aziendale')+'&body='+encodeURIComponent(corpo);
+}
+
+/* ---- export ---- */
+function scarica(testo,nomeFile,tipo){
+  const url=URL.createObjectURL(new Blob([testo],{type:tipo}));
+  const a=document.createElement('a'); a.href=url; a.download=nomeFile; a.click();
+  setTimeout(function(){URL.revokeObjectURL(url);},1500);
+}
+function csv(){
+  const righe=[['Posto','Nome','Email','AlPostoGiusto']].concat(
+    dati.persone.slice().sort((a,b)=>(a.posto||0)-(b.posto||0))
+      .map(p=>[p.posto||'',p.nome,p.email,p.ok?'SI':'NO']));
+  scarica('\uFEFF'+righe.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n'),
+    'distinta_posti_cena.csv','text/csv;charset=utf-8');
+  avviso('CSV scaricato');
+}
+function backup(){
+  scarica(JSON.stringify(dati,null,2),'backup_sorteggio_cena.json','application/json');
+  avviso('Backup salvato');
+}
+function caricaBackup(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=function(){
+    try{
+      const v=JSON.parse(r.result);
+      if(!v||!Array.isArray(v.persone)) throw 0;
+      if(!confirm('Il backup contiene '+v.persone.length+' persone. Sostituire i dati attuali?')) return;
+      dati=v; salva(); render(); avviso('Backup caricato');
+    }catch(e){ avviso('File non valido'); }
+  };
+  r.readAsText(f); ev.target.value='';
+}
+
+/* ---- render ---- */
+function render(){
+  const n=dati.persone.length, fatta=!!dati.estrazione;
+  $('hmiN').textContent=n;
+
+  const el=$('elenco');
+  if(!n){ el.innerHTML='<p class="vuoto-msg">Nessuno registrato.</p>'; }
+  else{
+    el.innerHTML = dati.persone.map(function(p,i){
+      return '<div class="voce"><span class="idx">'+due(i+1)+'</span>'+
+        '<span class="dati"><span class="nm">'+esc(p.nome)+'</span><br>'+
+        '<span class="em '+(p.email?'':'manca')+'">'+(esc(p.email)||'email mancante')+'</span></span>'+
+        (fatta?'':'<button class="mini ghost" data-mail="'+p.id+'">Email</button>'+
+        '<button class="mini ghost" data-del="'+p.id+'">Togli</button>')+'</div>';
+    }).join('');
+  }
+
+  const b=$('btnEstrai');
+  b.disabled = fatta || n<2;
+  b.textContent = fatta ? 'Sorteggio già effettuato' : (n<2 ? 'Servono almeno 2 persone' : 'Avvia il sorteggio · '+n+' posti');
+
+  if(fatta){
+    $('nome').disabled=true; $('email').disabled=true;
+    $('btnAdd').disabled=true; $('btnRestore').disabled=true;
+    $('avvisoEstr').classList.add('nascosto');
+    $('sezDistinta').classList.remove('nascosto');
+    $('foglio').classList.remove('nascosto');
+    const d=new Date(dati.estrazione);
+    $('hmiData').textContent=d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+    $('stato').textContent='Distinta valida';
+    $('led').classList.remove('on'); $('led').classList.add('ok');
+
+    const ord=dati.persone.slice().sort((a,b)=>a.posto-b.posto);
+    $('corpoTabella').innerHTML = ord.map(function(p){
+      return '<tr class="'+(p.ok?'riga-ok':'')+'"><td class="num">'+due(p.posto)+'</td>'+
+        '<td>'+esc(p.nome)+'<br><span style="font-family:var(--mono);font-size:11px;color:var(--grafite)">'+(esc(p.email)||'—')+'</span></td>'+
+        '<td class="nostampa"><input type="checkbox" class="chk" data-ok="'+p.id+'" '+(p.ok?'checked':'')+' aria-label="Seduto al posto giusto"></td>'+
+        '<td class="nostampa az"><button class="mini ghost" data-send="'+p.id+'">Invia</button></td></tr>';
+    }).join('');
+    $('hmiVer').textContent = dati.persone.filter(p=>p.ok).length;
+    $('verbale').textContent = 'Estrazione del '+d.toLocaleString('it-IT')+' · '+n+
+      ' partecipanti · ordine generato con Fisher-Yates su crypto.getRandomValues. Nessun posto assegnato a mano.';
+  }
+}
+
+/* ---- eventi ---- */
+$('btnAdd').addEventListener('click',aggiungi);
+$('nome').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('email').focus();}});
+$('email').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();aggiungi();}});
+$('elenco').addEventListener('click',function(e){
+  const d=e.target.dataset||{};
+  if(d.del) rimuovi(d.del);
+  if(d.mail) modificaEmail(d.mail);
+});
+$('corpoTabella').addEventListener('click',function(e){ if(e.target.dataset&&e.target.dataset.send) mailSingola(e.target.dataset.send); });
+$('corpoTabella').addEventListener('change',function(e){
+  const id=e.target.dataset&&e.target.dataset.ok; if(!id) return;
+  dati.persone.find(p=>p.id===id).ok=e.target.checked;
+  salva(); render();
+});
+$('btnEstrai').addEventListener('click',estrai);
+$('btnGiorgia').addEventListener('click',mailGiorgia);
+$('btnCsv').addEventListener('click',csv);
+$('btnBackup').addEventListener('click',backup);
+$('btnBackup2').addEventListener('click',backup);
+$('btnRestore').addEventListener('click',function(){$('fileBackup').click();});
+$('fileBackup').addEventListener('change',caricaBackup);
+$('btnStampa').addEventListener('click',function(){window.print();});
+$('btnAzzera').addEventListener('click',async function(){
+  if(!confirm('Cancella registrazione ed estrazione. Salva prima un backup se ti serve lo storico.\n\nProcedere?')) return;
+  if(!confirm('Confermi definitivamente?')) return;
+  await Deposito.del();
+  dati={persone:[],estrazione:null};
+  location.reload();
+});
+window.addEventListener('beforeunload',function(e){
+  if(dati.persone.length && !dati.estrazione){ e.preventDefault(); e.returnValue=''; }
+});
+
+(async function(){
+  mostraDiagnostica(await collaudoDeposito());
+  const v=await Deposito.get();
+  if(v&&Array.isArray(v.persone)) dati=v;
+  if(dati.estrazione){
+    disegnaGriglia(dati.persone.length);
+    dati.persone.slice().sort((a,b)=>a.posto-b.posto).forEach(function(p){
+      const el=$('p'+p.posto);
+      if(el){ el.classList.remove('vuoto'); el.classList.add('posato'); el.querySelector('.nome').textContent=p.nome; }
+    });
+  }
+  render();
+})();
+</script>
+</body>
+</html>
