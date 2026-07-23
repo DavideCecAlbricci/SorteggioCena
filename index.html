@@ -48,15 +48,16 @@ input:focus,button:focus-visible{outline:2px solid var(--rosso);outline-offset:1
 .campi{display:flex;gap:12px;flex-wrap:wrap}
 .campi>div{flex:1 1 220px}
 
-button{font-family:var(--display);text-transform:uppercase;letter-spacing:.05em;font-size:14px;font-weight:600;
-  background:var(--ink);color:var(--bianco);border:1px solid var(--ink);border-radius:0;padding:12px 20px;cursor:pointer;transition:background .15s,color .15s}
-button:hover:not(:disabled){background:var(--rosso);border-color:var(--rosso)}
+button,a.bottone{font-family:var(--display);text-transform:uppercase;letter-spacing:.05em;font-size:14px;font-weight:600;
+  background:var(--ink);color:var(--bianco);border:1px solid var(--ink);border-radius:0;padding:12px 20px;cursor:pointer;
+  transition:background .15s,color .15s;display:inline-block;text-decoration:none;text-align:center}
+button:hover:not(:disabled),a.bottone:hover{background:var(--rosso);border-color:var(--rosso)}
 button:disabled{background:transparent;color:var(--tratto);border-color:var(--tratto);cursor:not-allowed}
-button.ghost{background:transparent;color:var(--ink)}
-button.ghost:hover:not(:disabled){background:var(--ink);color:var(--bianco)}
+button.ghost,a.bottone.ghost{background:transparent;color:var(--ink)}
+button.ghost:hover:not(:disabled),a.bottone.ghost:hover{background:var(--ink);color:var(--bianco)}
 button.grande{width:100%;padding:20px;font-size:19px;background:var(--rosso);border-color:var(--rosso)}
 button.grande:hover:not(:disabled){background:var(--ink);border-color:var(--ink)}
-button.mini{font-family:var(--mono);font-size:10.5px;padding:6px 10px;letter-spacing:.06em}
+button.mini,a.bottone.mini{font-family:var(--mono);font-size:10.5px;padding:6px 10px;letter-spacing:.06em}
 .azioni{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 
 .elenco{margin-top:20px;background:var(--bianco);border:1px solid var(--tratto)}
@@ -176,7 +177,7 @@ td.az{width:74px;text-align:right}
     <tbody id="corpoTabella"></tbody>
   </table>
   <div class="azioni nostampa">
-    <button id="btnGiorgia">Manda l'elenco a Giorgia</button>
+    <a id="btnGiorgia" class="bottone" href="#">Manda l'elenco a Giorgia</a>
     <button id="btnCsv" class="ghost">Scarica CSV</button>
     <button id="btnBackup2" class="ghost">Salva backup</button>
     <button id="btnStampa" class="ghost">Stampa</button>
@@ -326,18 +327,16 @@ function disegnaGriglia(n){
 }
 
 /* ---- invii ---- */
-function mailSingola(id){
-  const p = dati.persone.find(x=>x.id===id); if(!p) return;
-  if(!p.email){ modificaEmail(id); return; }
+function linkPersona(p){
   const ogg='Cena aziendale — il tuo posto a tavola';
   const corpo='Ciao '+p.nome+',\n\nil sorteggio ti ha assegnato il posto numero '+p.posto+'.\n\nBuona serata!';
-  location.href='mailto:'+encodeURIComponent(p.email)+'?subject='+encodeURIComponent(ogg)+'&body='+encodeURIComponent(corpo);
+  return 'mailto:'+encodeURIComponent(p.email)+'?subject='+encodeURIComponent(ogg)+'&body='+encodeURIComponent(corpo);
 }
-function mailGiorgia(){
+function linkElenco(){
   const righe = dati.persone.slice().sort((a,b)=>a.posto-b.posto).map(p=>due(p.posto)+'  '+p.nome).join('\n');
   const d=new Date(dati.estrazione);
   const corpo='Distinta posti — estrazione del '+d.toLocaleString('it-IT')+'\n'+dati.persone.length+' partecipanti\n\n'+righe;
-  location.href='mailto:?subject='+encodeURIComponent('Distinta posti cena aziendale')+'&body='+encodeURIComponent(corpo);
+  return 'mailto:?subject='+encodeURIComponent('Distinta posti cena aziendale')+'&body='+encodeURIComponent(corpo);
 }
 
 /* ---- export ---- */
@@ -409,8 +408,11 @@ function render(){
       return '<tr class="'+(p.ok?'riga-ok':'')+'"><td class="num">'+due(p.posto)+'</td>'+
         '<td>'+esc(p.nome)+'<br><span style="font-family:var(--mono);font-size:11px;color:var(--grafite)">'+(esc(p.email)||'—')+'</span></td>'+
         '<td class="nostampa"><input type="checkbox" class="chk" data-ok="'+p.id+'" '+(p.ok?'checked':'')+' aria-label="Seduto al posto giusto"></td>'+
-        '<td class="nostampa az"><button class="mini ghost" data-send="'+p.id+'">Invia</button></td></tr>';
+        '<td class="nostampa az">'+(p.email
+          ? '<a class="bottone mini ghost" href="'+linkPersona(p)+'">Invia</a>'
+          : '<button class="mini ghost" data-mail="'+p.id+'">Email…</button>')+'</td></tr>';
     }).join('');
+    $('btnGiorgia').setAttribute('href', linkElenco());
     $('hmiVer').textContent = dati.persone.filter(p=>p.ok).length;
     $('verbale').textContent = 'Estrazione del '+d.toLocaleString('it-IT')+' · '+n+
       ' partecipanti · ordine generato con Fisher-Yates su crypto.getRandomValues. Nessun posto assegnato a mano.';
@@ -426,14 +428,16 @@ $('elenco').addEventListener('click',function(e){
   if(d.del) rimuovi(d.del);
   if(d.mail) modificaEmail(d.mail);
 });
-$('corpoTabella').addEventListener('click',function(e){ if(e.target.dataset&&e.target.dataset.send) mailSingola(e.target.dataset.send); });
+$('corpoTabella').addEventListener('click',function(e){
+  const d=e.target.dataset||{};
+  if(d.mail) modificaEmail(d.mail);
+});
 $('corpoTabella').addEventListener('change',function(e){
   const id=e.target.dataset&&e.target.dataset.ok; if(!id) return;
   dati.persone.find(p=>p.id===id).ok=e.target.checked;
   salva(); render();
 });
 $('btnEstrai').addEventListener('click',estrai);
-$('btnGiorgia').addEventListener('click',mailGiorgia);
 $('btnCsv').addEventListener('click',csv);
 $('btnBackup').addEventListener('click',backup);
 $('btnBackup2').addEventListener('click',backup);
@@ -452,6 +456,7 @@ window.addEventListener('beforeunload',function(e){
 });
 
 (async function(){
+  try{ if(navigator.storage&&navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
   mostraDiagnostica(await collaudoDeposito());
   const v=await Deposito.get();
   if(v&&Array.isArray(v.persone)) dati=v;
